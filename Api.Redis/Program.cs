@@ -32,6 +32,11 @@ builder.Services.AddCachedVentaRepository(provider =>
     provider.GetRequiredKeyedService<IVentaRepository>("sql"));
 
 var app = builder.Build();
+var redisSettings = app.Services
+    .GetRequiredService<Microsoft.Extensions.Options.IOptions<RedisCacheSettings>>().Value;
+app.Logger.LogInformation(
+    "Caché Redis {Estado}. Este estado indica configuración, no conectividad.",
+    redisSettings.Enabled ? "habilitada" : "deshabilitada; las consultas irán a SQL Server");
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     // El manejador registra únicamente información segura.

@@ -114,8 +114,42 @@ Para validar la integración real, configurar la conexión y comprobar:
 
 El Dockerfile incluye las bibliotecas necesarias para compilar la API. El despliegue y la ejecución en contenedor no forman parte de estas fases.
 
-## Pendiente: fase 4
+## Redis local en Ubuntu/WSL
 
-Crear PosCaja.Infrastructure.Redis con CachedVentaRepository e IDistributedCache, expiración absoluta de 60 segundos y retorno a SQL ante fallos de Redis. La integración se hará después de la confirmación del usuario.
+La integración de Redis ya está implementada. Para probarla desde Visual Studio,
+seleccionar el perfil **https-redis-local**. Desde PowerShell:
+
+```powershell
+dotnet run --project Api.Redis --launch-profile https-redis-local
+```
+
+Este perfil usa localhost:6379, base 0, sin TLS ni autenticación, prefijo
+`poscaja:pruebas:` y expiración absoluta de 60 segundos. Es exclusivo para la
+instancia local de desarrollo; sobrescribe las variables Redis del proceso.
+Para otro servidor, usar los perfiles habituales y variables `Redis__*`.
+Las variables `$env:` de una terminal no se transfieren a Visual Studio.
+
+Al iniciar, la API informa si la caché está habilitada. Eso no verifica la conexión.
+El perfil local también muestra lecturas y escrituras de caché en el log Debug.
+Un HTTP 200 no demuestra un acierto: ante fallos de Redis se consulta SQL.
+
+Después de consultar `/api/ventas?pagina=1&tamanoPagina=50`, ejecutar dentro de
+`redis-cli`, antes de 60 segundos:
+
+```text
+SELECT 0
+EXISTS poscaja:pruebas:page:1:size:50
+TTL poscaja:pruebas:page:1:size:50
+```
+
+Se espera EXISTS=1 y TTL positivo. Una segunda petición debe registrar
+«Lectura de caché satisfactoria». Sin nuevas peticiones, al expirar TTL devuelve -2.
+Si la compilación informa archivos bloqueados por Api.Redis, detener la depuración
+antes de recompilar; no es un error de Redis.
+
+## Estado de la fase 4
+
+PosCaja.Infrastructure.Redis contiene CachedVentaRepository e IDistributedCache,
+expiración absoluta de 60 segundos y retorno a SQL ante fallos de Redis.
 
 La API actual es para desarrollo local, sin autenticación. No se debe publicar como servicio compartido sin completar esa etapa.
