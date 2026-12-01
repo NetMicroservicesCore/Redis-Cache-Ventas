@@ -5,6 +5,8 @@ using StackExchange.Redis;
 
 namespace PosCaja.Infrastructure.Redis
 {
+    /// <summary>Adapta IDistributedCache a objetos JSON UTF-8; degrada fallos esperados de Redis a ausencia o escritura omitida.</summary>
+    /// <remarks>Propaga cancelaciones y errores no contemplados. No registra contenido, credenciales ni excepciones completas.</remarks>
     public sealed class RedisJsonCache
     {
         private static readonly JsonSerializerOptions JsonOptions =
@@ -19,6 +21,8 @@ namespace PosCaja.Infrastructure.Redis
             this.logger = logger;
         }
 
+        /// <summary>Devuelve Found=false si no hay bytes, el JSON es inválido/null o Redis falla.</summary>
+        /// <remarks>Found=true indica deserialización; el repositorio verifica la identidad y los metadatos del resultado.</remarks>
         public async Task<CacheReadResult<T>> TryGetAsync<T>(string key,CancellationToken cancellationToken = default)where T : class
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -80,6 +84,8 @@ namespace PosCaja.Infrastructure.Redis
         }
 
 
+        /// <summary>Serializa y trata de guardar con expiración absoluta positiva, sin renovación por lectura.</summary>
+        /// <remarks>Completar no garantiza persistencia: errores Redis y JsonException se registran y se omiten.</remarks>
         public async Task TrySetAsync<T>(string key,T value,TimeSpan timeToLive, CancellationToken cancellationToken = default) where T : class
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);

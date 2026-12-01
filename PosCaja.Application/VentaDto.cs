@@ -1,5 +1,6 @@
 namespace PosCaja.Application;
 
+/// <summary>Representación de venta compartida por HTTP y caché; conserva importes decimales y fecha sin conversión horaria.</summary>
 public sealed record VentaDto
 {
     public Guid IdVenta { get; init; }

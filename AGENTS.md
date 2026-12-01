@@ -32,6 +32,10 @@ Usa sangría de cuatro espacios, espacios de nombres con ámbito de archivo, ref
 
 ## Directrices de pruebas
 
+Mantén los comentarios XML de contratos y decisiones no evidentes. Al cambiar el
+flujo, actualiza `análisis/flujo-consultas.md` y el JSON de Archify; regenera HTML
+y SVG siguiendo sus instrucciones y verifica las referencias a la revisión del código.
+
 Usa xUnit y WebApplicationFactory; las pruebas HTTP sustituyen el repositorio SQL por una implementación de prueba. Nombra las clases `*Tests` y los métodos descriptivamente, como `InvalidPaginationDoesNotReachRepository`.
 
 Verifica cambios de comportamiento, configuración, claves compuestas, precisión decimal y errores HTTP. No existe un porcentaje mínimo de cobertura. Las pruebas automatizadas no requieren SQL Server ni Redis; informa por separado las verificaciones con datos reales.

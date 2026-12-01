@@ -6,8 +6,11 @@ using PosCaja.Application;
 
 namespace PosCaja.Infrastructure.SqlServer;
 
+/// <summary>Registra las dependencias SQL sin acoplar infraestructura a la configuración del host.</summary>
 public static class DependencyInjection
 {
+    /// <summary>Registra opciones validadas al arrancar, DbContext y repositorio SQL por solicitud.</summary>
+    /// <remarks>La clave de servicio sql permite decorar IVentaRepository sin resolverlo recursivamente.</remarks>
     public static IServiceCollection AddPosCajaSqlServer(this IServiceCollection services, Action<SqlServerOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);

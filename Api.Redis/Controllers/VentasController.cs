@@ -3,6 +3,7 @@ using PosCaja.Application;
 
 namespace Api.Redis.Controllers;
 
+/// <summary>Traduce consultas HTTP a IVentaService; no accede directamente a SQL ni Redis.</summary>
 [ApiController]
 [Route("api/ventas")]
 public sealed class VentasController(IVentaService service) : ControllerBase

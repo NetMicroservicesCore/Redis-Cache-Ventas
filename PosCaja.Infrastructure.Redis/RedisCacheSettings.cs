@@ -2,6 +2,8 @@
 using StackExchange.Redis;
 namespace PosCaja.Infrastructure.Redis
 {
+    /// <summary>Opciones Redis enlazadas por el host; caché deshabilitada por defecto y TTL absoluto en segundos.</summary>
+    /// <remarks>Con Enabled=false no debe resolverse el transporte Redis. No registrar User/Password.</remarks>
     public sealed class RedisCacheSettings
     {
         public const string SectionName = "Redis";
@@ -30,6 +32,8 @@ namespace PosCaja.Infrastructure.Redis
 
         public int AsyncTimeoutMilliseconds { get; set; } = 1000;
 
+        /// <summary>Valida y construye opciones del cliente sin abrir la conexión.</summary>
+        /// <remarks>FailFast evita acumular comandos desconectados; no garantiza un tiempo total máximo para el endpoint.</remarks>
         public ConfigurationOptions BuildConfigurationOptions()
         {
             if (!Enabled)

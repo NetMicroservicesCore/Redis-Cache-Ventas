@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a3dd6ecb-9467-4b83-bdad-c0a2eaf28d32",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "C:\\Users\\USER\\source\\repos\\Api.Redis\\análisis\\endpoint-redis.workflow.json",
+  "output": "C:\\Users\\USER\\source\\repos\\Api.Redis\\análisis\\endpoint-redis.html",
+  "specification": {
+    "sha256": "46c2959fb3ce67ec65d3a547e1921adb8f92ed686dc656ec35407014ebdca207",
+    "bytes": 8291
+  },
+  "artifact": {
+    "sha256": "03660b05934572caba9b119a5c9cbef846acade3f03ea6d6b1416a506b09f8ea",
+    "bytes": 960085
+  }
+}

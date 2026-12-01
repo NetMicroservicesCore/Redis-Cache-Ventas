@@ -7,8 +7,11 @@ using PosCaja.Application;
 
 namespace PosCaja.Infrastructure.Redis
 {
+    /// <summary>Compone el cliente Redis y el decorador sin introducir Redis en Application.</summary>
     public static class DependencyInjection
     {
+        /// <summary>Registra opciones con validación al arrancar y el proveedor IDistributedCache de StackExchangeRedis.</summary>
+        /// <remarks>Registrar el proveedor no abre la conexión: se utiliza al ejecutar operaciones de caché.</remarks>
         public static IServiceCollection AddPosCajaRedis(this IServiceCollection services, Action<RedisCacheSettings> configure)
         {
             ArgumentNullException.ThrowIfNull(configure);
@@ -39,15 +42,15 @@ namespace PosCaja.Infrastructure.Redis
         }
 
         /// <summary>
-        /// este metodo se encarga de recibir el contenedor actual de servicio y regresa el repositorio que se esta utilizando
+        /// Reemplaza IVentaRepository por un decorador por solicitud, o devuelve SQL si Redis está deshabilitado.
         /// </summary>
-        /// <param name="services">inyeccion del servicio</param>
-        /// <param name="innerFactory">el contenedor del repositorio que s eutiliza.</param>
-        /// <returns></returns>
+        /// <param name="services">Contenedor donde ya se registró SQL y la configuración Redis.</param>
+        /// <param name="innerFactory">Resuelve SQL por su clave sql; no debe resolver IVentaRepository sin clave.</param>
+        /// <returns>El contenedor para continuar la composición.</returns>
         public static IServiceCollection AddCachedVentaRepository(this IServiceCollection services,Func<IServiceProvider,
             IVentaRepository> innerFactory)
         {
-            ///evitamos que el innerFactory sea nulo, ya que es necesario para crear el repositorio interno.
+            // La fábrica explícita evita una dependencia circular al construir el decorador.
             ArgumentNullException.ThrowIfNull(innerFactory);
             //registramos el repositorio de cache, para que pueda ser utilizado en el repositorio de ventas.
             services.TryAddSingleton<RedisJsonCache>();

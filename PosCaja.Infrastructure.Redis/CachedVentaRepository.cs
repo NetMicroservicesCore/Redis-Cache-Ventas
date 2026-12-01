@@ -7,6 +7,8 @@ using System.Text;
 
 namespace PosCaja.Infrastructure.Redis
 {
+    /// <summary>Decorador cache-aside: usa Redis primero y consulta el repositorio interno ante ausencia o entrada inválida.</summary>
+    /// <remarks>No almacena ventas inexistentes. Sí almacena páginas vacías. Los fallos de SQL se propagan.</remarks>
     public sealed class CachedVentaRepository : IVentaRepository
     {
 
@@ -17,6 +19,7 @@ namespace PosCaja.Infrastructure.Redis
         private readonly TimeSpan timeToLive;
 
 
+        /// <summary>Captura prefijo y TTL para esta instancia; inner debe ser el repositorio SQL, no el decorador.</summary>
         public CachedVentaRepository(IVentaRepository inner, RedisJsonCache cache, IOptions<RedisCacheSettings> options, ILogger<CachedVentaRepository> logger)
         {
             this.inner = inner;
@@ -27,6 +30,7 @@ namespace PosCaja.Infrastructure.Redis
             timeToLive = TimeSpan.FromSeconds(settings.TtlSeconds);
         }
 
+        /// <inheritdoc />
         public async Task<VentaDto?> ObtenerPorIdAsync(Guid idVenta, int idPos, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -35,6 +39,7 @@ namespace PosCaja.Infrastructure.Redis
             var cached = await cache.TryGetAsync<VentaDto>(key,cancellationToken);
             if (cached.Found && cached.Value is { } cachedVenta)
             {
+                // Deserializar correctamente no garantiza que la entrada corresponda a esta clave.
                 if (cachedVenta.IdVenta == idVenta
                     && cachedVenta.IdPos == idPos)
                 {
@@ -54,6 +59,7 @@ namespace PosCaja.Infrastructure.Redis
             return venta;
         }
 
+        /// <inheritdoc />
         public async Task<PaginaResultado<VentaDto>> ObtenerPaginaAsync(int pagina = 1,int tamanoPagina = 50,CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();

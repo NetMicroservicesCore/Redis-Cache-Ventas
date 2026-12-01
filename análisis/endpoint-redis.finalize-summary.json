@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\USER\\source\\repos\\Api.Redis\\análisis\\endpoint-redis.workflow.json",
+    "sha256": "46c2959fb3ce67ec65d3a547e1921adb8f92ed686dc656ec35407014ebdca207",
+    "bytes": 8291
+  },
+  "artifact": {
+    "path": "C:\\Users\\USER\\source\\repos\\Api.Redis\\análisis\\endpoint-redis.html",
+    "sha256": "03660b05934572caba9b119a5c9cbef846acade3f03ea6d6b1416a506b09f8ea",
+    "bytes": 960085
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\USER\\source\\repos\\Api.Redis\\análisis\\endpoint-redis.finalize.json",
+    "summaryReceipt": "C:\\Users\\USER\\source\\repos\\Api.Redis\\análisis\\endpoint-redis.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\USER\\source\\repos\\Api.Redis\\análisis\\endpoint-redis.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "047b5ee53fbb7a0801d335aa7adf6c51c43d0833",
+    "count": 22
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T20:19:06.604Z",
+    "source": "network",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2843,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

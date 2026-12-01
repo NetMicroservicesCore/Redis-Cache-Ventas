@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace PosCaja.Infrastructure.SqlServer;
 
+/// <summary>Opciones tipadas recibidas del host; nunca registrar esta instancia ni su cadena de conexión.</summary>
 public sealed class SqlServerOptions
 {
     public const string SectionName = "SqlServer";
@@ -15,7 +16,8 @@ public sealed class SqlServerOptions
     public bool Encrypt { get; set; } = true;
     public bool TrustServerCertificate { get; set; }
 
-    // No registrar el resultado: puede contener credenciales.
+    /// <summary>Valida opciones y construye la cadena escapando valores mediante SqlConnectionStringBuilder.</summary>
+    /// <remarks>No abre conexiones. El resultado puede contener credenciales.</remarks>
     public string BuildConnectionString()
     {
         var validation = new SqlServerOptionsValidator().Validate(Options.DefaultName, this);

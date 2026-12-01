@@ -1,5 +1,7 @@
 namespace PosCaja.Domain;
 
+/// <summary>Entidad de dbo.venta, identificada por IdVenta e IdPos; no contiene dependencias de persistencia.</summary>
+/// <remarks>Supervisor es opcional. Las precisiones SQL y nombres de columnas se definen en VentaConfiguration.</remarks>
 public sealed class Venta
 {
     public Guid IdVenta { get; init; }

@@ -4,6 +4,7 @@ using PosCaja.Domain;
 
 namespace PosCaja.Infrastructure.SqlServer;
 
+/// <summary>Mapea dbo.venta respetando clave compuesta, nulabilidad, varchar, datetime y precisión decimal.</summary>
 public sealed class VentaConfiguration : IEntityTypeConfiguration<Venta>
 {
     public void Configure(EntityTypeBuilder<Venta> builder)

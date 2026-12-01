@@ -2,6 +2,7 @@
 
 namespace PosCaja.Infrastructure.Redis
 {
+    /// <summary>Valida las opciones cuando Redis está habilitado; no comprueba conectividad ni credenciales reales.</summary>
     public sealed class RedisCacheSettingsValidator
     : IValidateOptions<RedisCacheSettings>
     {

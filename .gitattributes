@@ -61,3 +61,8 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# Preservar los bytes de Archify: sus comprobantes verifican hashes del HTML.
+/análisis/*.html -text -whitespace linguist-generated=true
+/análisis/*.svg -text -whitespace linguist-generated=true
+/análisis/*.json text eol=lf

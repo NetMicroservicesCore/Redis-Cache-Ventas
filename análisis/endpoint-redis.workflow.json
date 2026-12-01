@@ -1,0 +1,56 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Ventas: del endpoint a Redis y SQL Server",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "output": "análisis/endpoint-redis.html",
+    "repository": { "url": "https://github.com/NetMicroservicesCore/Redis-Cache-Ventas.git", "revision": "047b5ee53fbb7a0801d335aa7adf6c51c43d0833" },
+    "legend": { "mode": "hidden" }
+  },
+  "lanes": [
+    { "id": "entrada", "label": "01 · HTTP y aplicación" },
+    { "id": "composicion", "label": "02 · Implementación configurada" },
+    { "id": "lectura", "label": "03 · Lectura de Redis" },
+    { "id": "aceptacion", "label": "04 · Decisión del decorador" },
+    { "id": "persistencia", "label": "05 · Fuente SQL" },
+    { "id": "resultado", "label": "06 · Resultado SQL" },
+    { "id": "escritura", "label": "07 · Caché y respuesta" }
+  ],
+  "nodes": [
+    { "id": "endpoint", "lane": "entrada", "col": 0, "type": "frontend", "label": "VentasController", "sublabel": "GET venta o página", "explanation": "Recibe clave compuesta o parámetros de página. Inyecta únicamente IVentaService y propaga CancellationToken.", "sources": [{ "path": "Api.Redis/Controllers/VentasController.cs", "line": 6, "end_line": 30 }] },
+    { "id": "servicio", "lane": "entrada", "col": 1, "type": "backend", "label": "VentaService", "sublabel": "Valida paginación", "explanation": "Página >= 1, tamaño 1–100 y desplazamiento <= Int32.MaxValue. La consulta individual delega ambas claves sin esta validación.", "sources": [{ "path": "PosCaja.Application/VentaService.cs", "line": 3, "end_line": 16 }] },
+    { "id": "badrequest", "lane": "entrada", "col": 2, "type": "frontend", "label": "HTTP 400", "sublabel": "ProblemDetails", "sources": [{ "path": "Api.Redis/ApiExceptionHandler.cs", "line": 9, "end_line": 25 }] },
+    { "id": "enabled", "lane": "composicion", "col": 1, "type": "backend", "icon": "decision", "label": "¿Redis habilitado?", "sublabel": "Selección por DI", "explanation": "La decisión ocurre al resolver IVentaRepository. Disabled devuelve SQL directamente. Enabled construye CachedVentaRepository con el servicio SQL keyed sql.", "sources": [{ "path": "PosCaja.Infrastructure.Redis/DependencyInjection.cs", "line": 47, "end_line": 68 }] },
+    { "id": "leer", "lane": "lectura", "col": 1, "type": "database", "label": "Leer Redis", "sublabel": "Clave + JSON + transporte", "explanation": "CachedVentaRepository usa VentaCacheKeys y RedisJsonCache.TryGetAsync. IDistributedCache (StackExchangeRedis) consulta el servidor Redis. Ausencia, JSON inválido/null o fallo esperado Redis producen Found=false.", "sources": [{ "path": "PosCaja.Infrastructure.Redis/CachedVentaRepository.cs", "line": 30, "end_line": 35 }, { "path": "PosCaja.Infrastructure.Redis/RedisJsonCache.cs", "line": 22, "end_line": 79 }, { "path": "PosCaja.Infrastructure.Redis/DependencyInjection.cs", "line": 25, "end_line": 35 }] },
+    { "id": "validar", "lane": "aceptacion", "col": 1, "type": "backend", "icon": "decision", "label": "¿Entrada válida?", "sublabel": "CachedVentaRepository", "explanation": "Exige Found=true y DTO no nulo. Venta: IdVenta e IdPos coinciden. Página: página/tamaño coinciden, Items no nulo, cantidad <= tamaño y total >= 0. Si falla, consulta SQL.", "sources": [{ "path": "PosCaja.Infrastructure.Redis/CachedVentaRepository.cs", "line": 34, "end_line": 47 }, { "path": "PosCaja.Infrastructure.Redis/CachedVentaRepository.cs", "line": 60, "end_line": 75 }] },
+    { "id": "hit", "lane": "aceptacion", "col": 2, "type": "frontend", "label": "HTTP 200 · caché", "sublabel": "Sin consultar SQL", "explanation": "El DTO regresa por servicio y controlador. No se reescribe ni renueva el TTL.", "sources": [{ "path": "PosCaja.Infrastructure.Redis/CachedVentaRepository.cs", "line": 36, "end_line": 42 }, { "path": "PosCaja.Infrastructure.Redis/CachedVentaRepository.cs", "line": 63, "end_line": 72 }, { "path": "Api.Redis/Controllers/VentasController.cs", "line": 16, "end_line": 30 }] },
+    { "id": "sql", "lane": "persistencia", "col": 1, "type": "database", "label": "Consultar SQL", "sublabel": "VentaRepository + EF Core", "explanation": "PosCajaDbContext consulta dbo.venta con AsNoTracking y proyección DTO. Individual: ambas claves. Página: LongCountAsync y OrderBy/ThenBy/Skip/Take en dos consultas.", "sources": [{ "path": "PosCaja.Infrastructure.SqlServer/VentaRepository.cs", "line": 18, "end_line": 30 }] },
+    { "id": "error", "lane": "persistencia", "col": 2, "type": "frontend", "label": "HTTP 500", "sublabel": "Error SQL no ocultado", "explanation": "ApiExceptionHandler devuelve ProblemDetails genérico con traceId sin exponer conexiones. Otros fallos inesperados del flujo también se propagan; las cancelaciones no se convierten en aciertos de caché.", "sources": [{ "path": "Api.Redis/ApiExceptionHandler.cs", "line": 9, "end_line": 25 }] },
+    { "id": "existe", "lane": "resultado", "col": 1, "type": "backend", "icon": "decision", "label": "¿Venta ausente?", "sublabel": "Solo consulta individual", "explanation": "Una venta null no se almacena. Una página, aunque Items esté vacío, es un resultado válido.", "sources": [{ "path": "PosCaja.Infrastructure.Redis/CachedVentaRepository.cs", "line": 47, "end_line": 54 }, { "path": "PosCaja.Infrastructure.Redis/CachedVentaRepository.cs", "line": 75, "end_line": 77 }] },
+    { "id": "notfound", "lane": "resultado", "col": 2, "type": "frontend", "label": "HTTP 404", "sublabel": "Sin guardar null", "sources": [{ "path": "Api.Redis/Controllers/VentasController.cs", "line": 16, "end_line": 20 }] },
+    { "id": "guardar", "lane": "escritura", "col": 1, "type": "backend", "label": "Caché si habilitada", "sublabel": "TrySetAsync · TTL 60 s", "explanation": "Con el decorador activo, RedisJsonCache serializa a UTF-8 y llama IDistributedCache.SetAsync con TTL absoluto configurable (60 por defecto). Fallos esperados Redis o JsonException omiten la escritura. Con SQL directo se omite todo este intento.", "sources": [{ "path": "PosCaja.Infrastructure.Redis/RedisJsonCache.cs", "line": 83, "end_line": 121 }, { "path": "PosCaja.Infrastructure.Redis/CachedVentaRepository.cs", "line": 47, "end_line": 54 }, { "path": "PosCaja.Infrastructure.Redis/DependencyInjection.cs", "line": 60, "end_line": 67 }] },
+    { "id": "ok", "lane": "escritura", "col": 2, "type": "frontend", "label": "HTTP 200 · SQL", "sublabel": "Aunque falle Redis", "sources": [{ "path": "Api.Redis/Controllers/VentasController.cs", "line": 16, "end_line": 30 }, { "path": "PosCaja.Infrastructure.Redis/RedisJsonCache.cs", "line": 109, "end_line": 121 }] }
+  ],
+  "edges": [
+    { "from": "endpoint", "to": "servicio" },
+    { "from": "servicio", "to": "badrequest", "label": "Inválida", "role": "error" },
+    { "from": "servicio", "to": "enabled", "label": "Válida" },
+    { "from": "enabled", "to": "leer", "label": "Sí" },
+    { "from": "enabled", "to": "sql", "label": "No: SQL directo", "role": "branch", "fromSide": "left", "toSide": "left" },
+    { "from": "leer", "to": "validar", "label": "Resultado" },
+    { "from": "validar", "to": "hit", "label": "Sí" },
+    { "from": "validar", "to": "sql", "label": "No" },
+    { "from": "sql", "to": "error", "label": "Fallo", "role": "error" },
+    { "from": "sql", "to": "existe", "label": "Resultado" },
+    { "from": "existe", "to": "notfound", "label": "Sí" },
+    { "from": "existe", "to": "guardar", "label": "No / página" },
+    { "from": "guardar", "to": "ok", "label": "Devolver DTO" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Lectura Redis: participantes", "items": ["CachedVentaRepository → VentaCacheKeys → RedisJsonCache", "IDistributedCache → RedisCache / StackExchange.Redis → servidor Redis"] },
+    { "dot": "emerald", "title": "Claves independientes", "items": ["Venta: prefijo + item:GUID sin guiones:IdPos", "Página: prefijo + page:pagina:size:tamanoPagina"] },
+    { "dot": "amber", "title": "Límites del flujo", "items": ["TTL absoluto configurable; leer no lo renueva. Sin invalidación por cambios SQL.", "Cancelaciones y errores inesperados se propagan; no todos los fallos se toleran.", "Diagrama de control lógico: los resultados vuelven por servicio y controlador."] }
+  ]
+}

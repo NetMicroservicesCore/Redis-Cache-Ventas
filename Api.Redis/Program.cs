@@ -5,7 +5,7 @@ using PosCaja.Infrastructure.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Raíz de composición: HTTP y configuración pertenecen al host, no a las bibliotecas.
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -22,7 +22,7 @@ builder.Services.AddScoped<IVentaService, VentaService>();
 builder.Services.AddPosCajaSqlServer(options =>
     builder.Configuration.GetSection(SqlServerOptions.SectionName).Bind(options));
 
-// Configuración de Redis y composición del repositorio.
+// Registrar SQL primero. La clave sql preserva la implementación interna al decorar IVentaRepository.
 builder.Services.AddPosCajaRedis(options =>
     builder.Configuration
         .GetSection(RedisCacheSettings.SectionName)
@@ -44,7 +44,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 });
 app.UseStatusCodePages();
 
-// Configure the HTTP request pipeline.
+// OpenAPI y Swagger se exponen solo en Development; los endpoints de consultas siguen activos.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 
 namespace PosCaja.Infrastructure.SqlServer;
 
+/// <summary>Valida servidor, base y modo de autenticación sin conectarse ni revelar valores secretos.</summary>
 public sealed class SqlServerOptionsValidator : IValidateOptions<SqlServerOptions>
 {
     public ValidateOptionsResult Validate(string? name, SqlServerOptions options)

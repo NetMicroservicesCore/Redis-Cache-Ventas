@@ -4,6 +4,7 @@ using PosCaja.Application;
 
 namespace Api.Redis;
 
+/// <summary>Convierte paginación inválida a 400 y otras excepciones a 500 con ProblemDetails sin detalles SQL.</summary>
 public sealed class ApiExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)

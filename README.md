@@ -8,6 +8,17 @@ API REST de solo lectura sobre la tabla existente `pos_caja.dbo.venta`, con .NET
 
 ## Capas
 
+El [análisis del flujo](análisis/flujo-consultas.md) explica los participantes,
+decisiones y errores. Incluye el [diagrama Archify interactivo](análisis/endpoint-redis.html)
+y su [fuente editable](análisis/endpoint-redis.workflow.json). Para interactuar,
+descargar el HTML y abrirlo en el navegador; GitHub muestra el archivo fuente.
+
+![Flujo de endpoints, Redis y SQL Server](análisis/endpoint-redis.svg)
+
+Un acierto válido evita SQL. Una ausencia o fallo esperado de Redis recurre a SQL;
+una venta inexistente devuelve 404 y una página vacía devuelve 200. Los detalles
+de los participantes se pueden explorar en el HTML.
+
 - **PosCaja.Domain**: entidad Venta, sin dependencias externas.
 - **PosCaja.Application**: DTO, contratos IVentaRepository/IVentaService, VentaService y validación.
 - **PosCaja.Infrastructure.SqlServer**: DbContext, configuración de tabla y VentaRepository.
