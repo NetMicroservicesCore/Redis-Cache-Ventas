@@ -1,20 +1,21 @@
 # Redis-Cache-Ventas
 
-API del punto de venta para consultar la tabla venta e incorporar caché con Redis por fases.
+API del punto de venta para consultar la tabla venta con caché Redis.
 
-## Implementación — fases 1–3
+## Implementación — fases 1–5
 
-API REST de solo lectura sobre la tabla existente `pos_caja.dbo.venta`, con .NET 10 y Entity Framework Core. Redis queda pendiente de la fase 4.
+API REST de solo lectura sobre la tabla existente `pos_caja.dbo.venta`, con .NET 10, Entity Framework Core y Redis. Alcance local implementado y validado; no incluye autenticación ni despliegue de producción.
 
 ## Capas
 
 - **PosCaja.Domain**: entidad Venta, sin dependencias externas.
 - **PosCaja.Application**: DTO, contratos IVentaRepository/IVentaService, VentaService y validación.
 - **PosCaja.Infrastructure.SqlServer**: DbContext, configuración de tabla y VentaRepository.
+- **PosCaja.Infrastructure.Redis**: configuración tipada, claves, RedisJsonCache y CachedVentaRepository mediante IDistributedCache.
 - **Api.Redis**: HTTP, OpenAPI, ProblemDetails y composición de dependencias.
 - **PosCaja.Tests**: pruebas del servicio, metadatos EF y API mediante servidor de pruebas y repositorio simulado.
 
-Flujo: `VentasController → IVentaService → VentaService → IVentaRepository → VentaRepository → SQL Server`.
+Flujo: `VentasController → VentaService → CachedVentaRepository → Redis`; ante ausencia de datos o fallos de caché, consulta `VentaRepository → SQL Server` y trata de guardar el resultado. Con Redis deshabilitado utiliza directamente el repositorio SQL.
 
 Las bibliotecas se pueden referenciar desde otro host .NET 10. Para registrar el acceso a datos se utiliza `services.AddPosCajaSqlServer(options => configuration.GetSection(SqlServerOptions.SectionName).Bind(options))`; el host registra `IVentaService, VentaService` con alcance Scoped. La API carga la configuración y la biblioteca recibe opciones tipadas, sin leer archivos ni variables de entorno directamente y sin depender de HttpContext.
 
@@ -147,9 +148,68 @@ Se espera EXISTS=1 y TTL positivo. Una segunda petición debe registrar
 Si la compilación informa archivos bloqueados por Api.Redis, detener la depuración
 antes de recompilar; no es un error de Redis.
 
-## Estado de la fase 4
+## Fase 4: comportamiento de caché
 
 PosCaja.Infrastructure.Redis contiene CachedVentaRepository e IDistributedCache,
 expiración absoluta de 60 segundos y retorno a SQL ante fallos de Redis.
+
+El registro se realiza en este orden: `AddPosCajaSqlServer`, `AddPosCajaRedis`,
+`AddCachedVentaRepository`. El repositorio SQL se resuelve con la clave de servicio
+`sql`; el decorador y el servicio de consultas tienen alcance por solicitud.
+Redis está deshabilitado por defecto. Se configura con `Redis__Enabled`, `Host`,
+`Port`, `Database`, `KeyPrefix`, `TtlSeconds`, `Ssl`, `SslHost`, `User`, `Password`,
+`ConnectTimeoutMilliseconds` y `AsyncTimeoutMilliseconds`, todos con prefijo `Redis__`.
+Esta versión admite base 0. No guardar credenciales en archivos versionados.
+
+| Consulta | Formato de clave con el prefijo local |
+|---|---|
+| Venta | `poscaja:pruebas:item:{idVenta:N}:{idPos}` |
+| Página | `poscaja:pruebas:page:{pagina}:size:{tamanoPagina}` |
+
+El GUID usa minúsculas sin guiones (`N`). El tamaño de página no es el TTL.
+Una página no genera claves individuales para sus ventas. Las ventas inexistentes
+no se almacenan; las páginas vacías sí. Las lecturas no renuevan la expiración.
+No hay invalidación automática cuando SQL cambia: los datos pueden permanecer
+desactualizados hasta que expire la entrada.
+
+## Fase 5: cierre y evidencia de validación local
+
+Cierre documentado el 1 de diciembre de 2026. Suite automatizada: 165 pruebas
+aprobadas, sin fallos. Cubre configuración, arranque, claves, lectura/escritura,
+decorador, composición de dependencias, HTTP y mapeo SQL, sin servicios externos.
+
+Las siguientes verificaciones se realizaron con SQL Server y Redis en Ubuntu/WSL;
+las pruebas manuales adicionales fueron confirmadas por el usuario:
+
+| Verificación | Evidencia observada |
+|---|---|
+| Conectividad | Redis respondió `PONG`. |
+| Página inicial | HTTP 200, `EXISTS=1`, TTL de 60 y escritura satisfactoria. |
+| Acierto de página | Segunda consulta con lectura de caché satisfactoria. |
+| Expiración | Se observó una clave ausente (`TTL=-2`) y recreación posterior con TTL positivo; no se midió el instante exacto de expiración. |
+| Redis inaccesible | API dirigida al puerto 6399: RedisConnectionException, consulta SQL y HTTP 200. No se detuvo Redis. |
+| Restauración | Al regresar al perfil local se creó de nuevo la página, con TTL 51. |
+| Venta individual | TTL 49; una escritura y dos lecturas satisfactorias para VentaDto. |
+| Aislamiento de páginas | Claves (1,50), (2,50) y (1,60) coexistieron con TTL 41, 51 y 42; el usuario confirmó completar las comprobaciones de lectura. |
+
+Para reproducir la prueba individual, consultar primero un ID existente en Swagger.
+En Redis CLI usar `TTL poscaja:pruebas:item:GUID_SIN_GUIONES:ID_POS`, sustituyendo
+los marcadores. Repetir el endpoint antes de que expire y comprobar el mensaje
+`Lectura de caché satisfactoria para VentaDto`.
+
+Para reproducir el fallo de conexión, detener la API y ejecutar:
+
+```powershell
+dotnet run --project Api.Redis --launch-profile https-redis-local -- --Redis:Port=6399
+```
+
+Verificar antes que 6399 no aloje Redis. Consultar en Swagger y comprobar HTTP 200
+desde SQL y avisos de fallo de caché. Detener esa ejecución y volver al perfil local
+sin el argumento. Esta prueba verifica conexión fallida y recuperación tras reiniciar;
+no certifica recuperación automática de una conexión durante una caída en producción.
+
+El aislamiento entre ventas con igual GUID y distintos IdPos se cubre mediante
+pruebas automatizadas; no se documenta una comprobación real de ese caso.
+No se realizaron pruebas de carga, despliegue ni una auditoría exhaustiva de datos SQL.
 
 La API actual es para desarrollo local, sin autenticación. No se debe publicar como servicio compartido sin completar esa etapa.

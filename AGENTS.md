@@ -8,9 +8,10 @@ La solución utiliza .NET 10 y ofrece consultas de solo lectura sobre `pos_caja.
 - `PosCaja.Domain/`: entidades sin dependencias de infraestructura.
 - `PosCaja.Application/`: DTO, contratos de repositorios y servicios, validación de paginación y servicios.
 - `PosCaja.Infrastructure.SqlServer/`: mapeos de EF Core, repositorio y configuración tipada de SQL.
+- `PosCaja.Infrastructure.Redis/`: configuración, claves, JSON y decorador `CachedVentaRepository` mediante `IDistributedCache`.
 - `PosCaja.Tests/`: pruebas automatizadas.
 
-Mantén HTTP en la API y el acceso a datos en infraestructura. La integración de Redis está pendiente.
+Mantén HTTP en la API y datos en infraestructura. Redis envuelve el repositorio SQL; Application no depende de Redis. Conserva la expiración absoluta y el retorno a SQL ante fallos de caché.
 
 ## Comandos de compilación, pruebas y desarrollo
 
@@ -21,6 +22,9 @@ Ejecuta desde la raíz con el SDK de .NET 10:
 - `dotnet test Api.Redis.slnx`: ejecuta las pruebas.
 - `dotnet test Api.Redis.slnx --collect:"XPlat Code Coverage"`: recopila cobertura.
 - `dotnet run --project Api.Redis --launch-profile https`: inicia localmente; abre `https://localhost:7096/swagger`.
+- `dotnet run --project Api.Redis --launch-profile https-redis-local`: utiliza Redis local en WSL, puerto 6379, sin TLS ni autenticación. No inicia Redis.
+
+Detén la API antes de recompilar si bloquea DLL.
 
 ## Estilo de código y convenciones de nombres
 
@@ -31,6 +35,8 @@ Usa sangría de cuatro espacios, espacios de nombres con ámbito de archivo, ref
 Usa xUnit y WebApplicationFactory; las pruebas HTTP sustituyen el repositorio SQL por una implementación de prueba. Nombra las clases `*Tests` y los métodos descriptivamente, como `InvalidPaginationDoesNotReachRepository`.
 
 Verifica cambios de comportamiento, configuración, claves compuestas, precisión decimal y errores HTTP. No existe un porcentaje mínimo de cobertura. Las pruebas automatizadas no requieren SQL Server ni Redis; informa por separado las verificaciones con datos reales.
+
+El cierre local de la fase 5 está documentado en README. Verifica también aislamiento de claves, cancelación, expiración y fallos de caché. No confundas pruebas locales con validación de producción.
 
 ## Directrices para commits y pull requests
 
